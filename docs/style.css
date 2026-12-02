@@ -203,6 +203,39 @@ textarea { resize: vertical; }
 .tabbar button { flex: 1; border: 0; background: none; padding: 12px 0 10px; font-size: 14px; color: var(--ink-3); }
 .tabbar button.on { color: var(--accent); font-weight: 600; }
 
+/* ページの切り替え（上の印。横スワイプでも切り替わる） */
+.pager {
+  display: flex; justify-content: center; gap: 6px;
+  padding: calc(env(safe-area-inset-top) + 8px) 0 0;
+}
+.pager button {
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink-3);
+  border-radius: 999px; padding: 3px 14px; font-size: 13px;
+}
+.pager button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+.pager ~ main { padding-top: 4px; }
+.page.slide-l { animation: slide-l .22s ease-out; }
+.page.slide-r { animation: slide-r .22s ease-out; }
+@keyframes slide-l { from { transform: translateX(40px); opacity: .3; } to { transform: none; opacity: 1; } }
+@keyframes slide-r { from { transform: translateX(-40px); opacity: .3; } to { transform: none; opacity: 1; } }
+
+/* 風呂 */
+#page-bath { padding-bottom: calc(env(safe-area-inset-bottom) + 24px); }
+.suggest { text-align: center; }
+.num-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.num-row .nav-btn { font-size: 34px; padding: 4px 20px; }
+.big-num { font-size: 56px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 140px; }
+.big-num small { font-size: 20px; margin-left: 2px; color: var(--ink-2); font-weight: 400; }
+.why { list-style: none; padding: 0; margin: 6px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.7; }
+.when label.check { display: flex; align-items: center; gap: 6px; align-self: flex-end; font-size: 15px; color: var(--ink); padding-bottom: 8px; }
+.check input { width: 20px; height: 20px; }
+.big-btn:disabled { opacity: .4; }
+.bath-rec { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.bath-rec .b-date { font-size: 14px; color: var(--ink-2); min-width: 7.5em; }
+.bath-rec .b-val { font-variant-numeric: tabular-nums; font-weight: 600; }
+.bath-rec .b-tags { font-size: 13px; color: var(--ink-3); }
+.bath-rec .b-tags.luke { color: var(--warn); }
+
 dialog {
   width: min(92vw, 480px); border: 0; border-radius: 16px; padding: 16px;
   background: var(--surface); color: var(--ink);

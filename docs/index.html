@@ -14,7 +14,13 @@
 </head>
 <body>
 
-<main>
+<!-- ページの切り替え（横スワイプでも切り替わる） -->
+<nav id="pager" class="pager">
+  <button data-page="katsu" class="on">活</button>
+  <button data-page="bath">風呂</button>
+</nav>
+
+<main id="page-katsu" class="page">
   <!-- タイマー -->
   <section id="view-timer" class="view">
     <div id="test-banner" class="banner" hidden></div>
@@ -183,6 +189,123 @@
   </form>
 </dialog>
 
+<!-- ===== 風呂 ===== -->
+<main id="page-bath" class="page" hidden>
+  <div id="bath-banner" class="banner" hidden></div>
+
+  <div id="bath-idle">
+    <div class="card suggest">
+      <div class="sub center">今日のおすすめ</div>
+      <div class="num-row">
+        <button id="b-minus" class="nav-btn" aria-label="0.5分減らす">−</button>
+        <div class="big-num"><span id="b-min">--</span><small>分</small></div>
+        <button id="b-plus" class="nav-btn" aria-label="0.5分増やす">＋</button>
+      </div>
+      <ul id="b-why" class="why"></ul>
+    </div>
+    <div class="when">
+      <label>気温（℃）<input id="b-temp" type="number" inputmode="decimal" step="0.5" placeholder="例 8"></label>
+      <label class="check"><input id="b-fresh" type="checkbox"> 水を換えた</label>
+    </div>
+    <button id="b-start" class="big-btn">点火・スタート</button>
+    <p id="b-hint" class="hint"></p>
+  </div>
+
+  <div id="bath-running" hidden>
+    <div class="ring-wrap">
+      <svg viewBox="0 0 200 200" class="ring">
+        <circle cx="100" cy="100" r="88" class="ring-bg"/>
+        <circle cx="100" cy="100" r="88" class="ring-fg" id="b-ring-fg"/>
+      </svg>
+      <div class="ring-text">
+        <div id="b-remain" class="remain">--:--</div>
+        <div id="b-range" class="sub"></div>
+      </div>
+    </div>
+    <button id="b-abort" class="text-btn">中止する</button>
+  </div>
+
+  <div id="bath-done" hidden>
+    <h2>沸きました</h2>
+    <p id="b-done-range" class="sub"></p>
+    <label class="field-label">湯加減</label>
+    <div class="chips">
+      <button type="button" id="b-luke" class="chip">ぬるかった</button>
+    </div>
+    <label class="field-label" for="b-extra">追い焚き（分）</label>
+    <input id="b-extra" type="number" min="0" step="0.5" inputmode="decimal" class="min-input" placeholder="0">
+    <button id="b-save" class="big-btn">記録する</button>
+    <button id="b-discard" class="text-btn">記録しないで捨てる</button>
+  </div>
+
+  <div class="card">
+    <h3>記録</h3>
+    <div id="b-list"></div>
+    <button id="b-more" class="text-btn" hidden>もっと見る</button>
+    <button id="b-add" class="add-btn">＋ 記録を追加</button>
+  </div>
+
+  <div class="card">
+    <h3>沸いたときの知らせ（ショートカット）</h3>
+    <p class="hint">スタートで、この名前のショートカットに秒数を渡して呼びます。空欄にすると呼びません。作り方は README を見てください。</p>
+    <div class="row">
+      <input id="b-sc-name" type="text" maxlength="40">
+      <button id="b-sc-save" class="small-btn">保存</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3>追い焚きの割り引き</h3>
+    <p class="hint">追い焚きは通しで沸かすより時間がかかるので、予想にはこの率を掛けて足します（例 0.5 なら追い焚き3分＝通しの1.5分）。</p>
+    <div class="row">
+      <input id="b-rate" type="number" min="0" max="1" step="0.1" inputmode="decimal" class="min-input">
+      <button id="b-rate-save" class="small-btn">保存</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3>過去の記録を貼り付けて取り込む</h3>
+    <p class="hint">1行1回。「2026/12/02 31.5分」「2026/11/11 25分 温」（温＝ぬるい）の形。同じ日付がすでにある行は飛ばします。</p>
+    <textarea id="b-paste" rows="5"></textarea>
+    <div class="row end"><button id="b-paste-go" class="small-btn">取り込む</button></div>
+    <pre id="b-paste-result" class="info" hidden></pre>
+  </div>
+  <div class="card">
+    <h3>記録の控え</h3>
+    <p class="hint">「活」の控えとは別です。ときどき書き出して「ファイル」に保存してください。</p>
+    <div class="row">
+      <button id="b-export" class="small-btn">書き出す</button>
+      <label class="small-btn file-btn">読み込む<input id="b-import" type="file" accept=".json,application/json" hidden></label>
+    </div>
+  </div>
+</main>
+
+<!-- 風呂の記録の追加・編集 -->
+<dialog id="dlg-bath">
+  <form method="dialog">
+    <h3 id="be-title"></h3>
+    <div class="when">
+      <label>日付<input id="be-date" type="date" required></label>
+      <label>点火<input id="be-time" type="time"></label>
+    </div>
+    <div class="when">
+      <label>本体（分）<input id="be-min" type="number" min="0.5" step="0.5" inputmode="decimal" required></label>
+      <label>追い焚き（分）<input id="be-extra" type="number" min="0" step="0.5" inputmode="decimal"></label>
+    </div>
+    <div class="when">
+      <label>気温（℃）<input id="be-temp" type="number" step="0.5" inputmode="decimal"></label>
+      <label class="check"><input id="be-fresh" type="checkbox"> 水を換えた</label>
+    </div>
+    <div class="when">
+      <label class="check"><input id="be-luke" type="checkbox"> ぬるかった</label>
+    </div>
+    <div class="row end">
+      <button id="be-delete" value="delete" class="text-btn danger" formnovalidate>削除</button>
+      <button value="cancel" class="small-btn ghost" formnovalidate>やめる</button>
+      <button value="save" class="small-btn">保存</button>
+    </div>
+  </form>
+</dialog>
+
 <script src="app.js"></script>
+<script src="bath.js"></script>
 </body>
 </html>

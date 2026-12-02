@@ -9,7 +9,7 @@
  */
 "use strict";
 
-const VERSION = "2";
+const VERSION = "3";
 const TEST_SEC = Number(new URLSearchParams(location.search).get("test")) || 0;
 const DUR = TEST_SEC > 0 ? TEST_SEC : 30 * 60; // 活動の長さ（秒）
 const PREFIX = TEST_SEC > 0 ? "katsu-test" : "katsu";
@@ -125,13 +125,14 @@ async function loadRecords() {
 const putRecords = list => dbDo("readwrite", s => list.forEach(r => s.put(r)));
 const deleteRecord = id => dbDo("readwrite", s => s.delete(id));
 
-/** 開始時刻を id にする。同じ時刻の記録があれば 1ミリ秒ずらす */
-function newId(start) {
-  const used = new Set(records.map(r => r.id));
+/** 開始時刻を id にする。list に同じ id があれば 1ミリ秒ずらす（風呂の記録でも使う） */
+function freeId(list, start) {
+  const used = new Set(list.map(r => r.id));
   let id = start;
   while (used.has(id)) id++;
   return id;
 }
+const newId = start => freeId(records, start);
 
 /* ---------- ショートカット ---------- */
 let scName = lsGet("shortcut", "活タイマー");
@@ -519,9 +520,9 @@ function addCat() {
   renderView();
 }
 
-async function exportJson() {
-  const body = JSON.stringify({ app: "katsu", version: 1, exported: new Date().toISOString(), cats, records }, null, 1);
-  const name = `katsu_${dayKey(Date.now())}.json`;
+/** JSON を共有シート（なければダウンロード）で書き出す（風呂の控えでも使う） */
+async function shareJson(data, name) {
+  const body = JSON.stringify({ ...data, exported: new Date().toISOString() }, null, 1);
   const file = new File([body], name, { type: "application/json" });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file] }); } catch { /* 取り消し */ }
@@ -533,6 +534,8 @@ async function exportJson() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
+
+const exportJson = () => shareJson({ app: "katsu", version: 1, cats, records }, `katsu_${dayKey(Date.now())}.json`);
 
 async function importJson(file) {
   try {
@@ -578,6 +581,44 @@ function renderView() {
   else renderSettings();
 }
 
+/* ---------- ページ（活 ⇔ 風呂。横スワイプか上の印で切り替え） ---------- */
+const PAGES = ["katsu", "bath"];
+let page = PAGES.includes(lsGet("page", "katsu")) ? lsGet("page", "katsu") : "katsu";
+
+/** dir: 1＝右のページへ（左から入る）、-1＝左のページへ、0＝動きなし */
+function showPage(p, dir = 0) {
+  page = p;
+  lsSet("page", p);
+  for (const x of PAGES) $(`page-${x}`).hidden = x !== p;
+  document.querySelector(".tabbar").hidden = p !== "katsu";
+  document.querySelectorAll("#pager button").forEach(b => b.classList.toggle("on", b.dataset.page === p));
+  const cur = $(`page-${p}`);
+  cur.classList.remove("slide-l", "slide-r");
+  if (dir) { void cur.offsetWidth; cur.classList.add(dir > 0 ? "slide-l" : "slide-r"); }
+  if (p === "katsu") renderView(); else renderBath();
+}
+
+function bindSwipe() {
+  let x0 = null, y0 = 0, t0 = 0;
+  document.addEventListener("touchstart", e => {
+    // 入力欄・ダイアログ・棒グラフの上では切り替えない
+    if (e.touches.length !== 1 || e.target.closest("dialog, input, textarea, .bars")) { x0 = null; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
+  }, { passive: true });
+  document.addEventListener("touchend", e => {
+    if (x0 == null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - t0 > 700) return;
+    const step = dx < 0 ? 1 : -1;
+    const i = PAGES.indexOf(page) + step;
+    if (i >= 0 && i < PAGES.length) showPage(PAGES[i], step);
+  }, { passive: true });
+  document.querySelectorAll("#pager button").forEach(b => {
+    b.onclick = () => { const i = PAGES.indexOf(b.dataset.page); showPage(b.dataset.page, Math.sign(i - PAGES.indexOf(page))); };
+  });
+}
+
 /* ---------- つなぎ込み ---------- */
 function bind() {
   $("btn-start").onclick = startTimer;
@@ -614,9 +655,10 @@ async function main() {
   }
   if (!catById(pickedCat)) pickedCat = cats[0].id;
   bind();
+  bindSwipe();
   db = await openDb();
   await loadRecords();
-  renderView();
+  showPage(page); // 風呂のページの部品（bath.js）はこの時点で読み込み済み
   if (navigator.storage && navigator.storage.persist) {
     try { persisted = (await navigator.storage.persist()) ? "はい" : "いいえ"; } catch { persisted = "失敗"; }
   }
