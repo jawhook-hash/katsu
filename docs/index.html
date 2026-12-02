@@ -230,8 +230,10 @@
     <p id="b-done-range" class="sub"></p>
     <label class="field-label">湯加減</label>
     <div class="chips">
-      <button type="button" id="b-luke" class="chip">ぬるかった</button>
+      <button type="button" id="b-luke" class="chip" data-feel="luke">ぬるかった</button>
+      <button type="button" id="b-hot" class="chip" data-feel="hot">熱かった</button>
     </div>
+    <p class="hint">ちょうどよければ、どちらも選ばない。</p>
     <label class="field-label" for="b-extra">追い焚き（分）</label>
     <input id="b-extra" type="number" min="0" step="0.5" inputmode="decimal" class="min-input" placeholder="0">
     <button id="b-save" class="big-btn">記録する</button>
@@ -263,7 +265,7 @@
   </div>
   <div class="card">
     <h3>過去の記録を貼り付けて取り込む</h3>
-    <p class="hint">1行1回。「2026/12/02 31.5分」「2026/11/11 25分 温」（温＝ぬるい）の形。同じ日付がすでにある行は飛ばします。</p>
+    <p class="hint">1行1回。「2026/12/02 31.5分」「2026/11/11 25分 温」の形。温・ぬるい＝ぬるい、熱（やや熱など）＝熱い、新・新湯＝水を換えた、「+2分」＝追い焚き、「10.1°」＝気温。ほかの字は捨てます。同じ日付がすでにある行は飛ばします。</p>
     <textarea id="b-paste" rows="5"></textarea>
     <div class="row end"><button id="b-paste-go" class="small-btn">取り込む</button></div>
     <pre id="b-paste-result" class="info" hidden></pre>
@@ -296,6 +298,7 @@
     </div>
     <div class="when">
       <label class="check"><input id="be-luke" type="checkbox"> ぬるかった</label>
+      <label class="check"><input id="be-hot" type="checkbox"> 熱かった</label>
     </div>
     <div class="row end">
       <button id="be-delete" value="delete" class="text-btn danger" formnovalidate>削除</button>

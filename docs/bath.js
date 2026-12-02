@@ -23,7 +23,7 @@ let bathRate = lsGet("bath.rate", 0.5);
 
 /* ---------- 記録（IndexedDB） ---------- */
 // 記録 = { id, start（点火ミリ秒）, min（本体の分）, extra（追い焚きの分）, temp（気温・null可）,
-//          fresh（水を換えたか・取り込み分は null）, luke（ぬるかったか）, noTime（取り込み分で時刻なし） }
+//          fresh（水を換えたか）, luke（ぬるかった）, hot（熱かった。どちらもなし＝ちょうど）, noTime（時刻なし） }
 let bdb;
 let bathRecs = []; // 点火時刻の昇順
 
@@ -113,8 +113,9 @@ function bathSuggest(temp, fresh) {
       why.push(`過去${s.years}年のこの間の変化 ${signed(s.d)}分`);
     }
   }
-  // 3. 前回ぬるくて追い焚きの記録がなければ少し延ばす
+  // 3. 前回ぬるくて追い焚きの記録がなければ少し延ばす。熱ければ少し縮める
   if (base.luke && !base.extra) { v += 0.5; why.push("前回ぬるい +0.5分"); }
+  if (base.hot && !base.extra) { v -= 0.5; why.push("前回熱い −0.5分"); }
   return { min: Math.max(0.5, round05(v)), why };
 }
 
@@ -123,7 +124,7 @@ function bathSuggest(temp, fresh) {
 let bathSession = lsGet("bath.session", null);
 let bathMin = null;        // 画面で選んでいる分数
 let bathTouched = false;   // ＋−で手で直したか（直したら提案で上書きしない）
-let bathLuke = false;
+let bathFeel = "";         // 湯加減 "luke" | "hot" | ""（ちょうど）
 const bathDur = () => bathSession.min * B_UNIT; // 秒
 const bathEnd = () => bathSession.start + bathDur() * 1000;
 const bathUseSc = () => !TEST_SEC && bathSc !== "";
@@ -167,7 +168,7 @@ function bathEndSession() {
   bathSession = null;
   lsSet("bath.session", null);
   bathTouched = false;
-  bathLuke = false;
+  bathFeel = "";
   $("b-extra").value = "";
   $("b-fresh").checked = false; // 水換えはその回だけ（気温は次も近いので残す）
   renderBath();
@@ -177,10 +178,16 @@ async function bathSave() {
   const s = bathSession;
   await bathPut([{
     id: bathNewId(s.start), start: s.start, min: s.min,
-    extra: numOrNull($("b-extra").value) || 0, temp: s.temp, fresh: s.fresh, luke: bathLuke,
+    extra: numOrNull($("b-extra").value) || 0, temp: s.temp, fresh: s.fresh,
+    luke: bathFeel === "luke", hot: bathFeel === "hot",
   }]);
   await bathLoad();
   bathEndSession();
+}
+
+/** 湯加減のチップ（ぬるい／熱いはどちらか一方。押し直すと外れる） */
+function renderFeel() {
+  for (const b of document.querySelectorAll("#bath-done [data-feel]")) b.classList.toggle("on", b.dataset.feel === bathFeel);
 }
 
 const B_RING = 2 * Math.PI * 88;
@@ -200,7 +207,7 @@ function renderBathTimer() {
     if ($("bath-done").hidden) {
       showBathPart("done");
       $("b-done-range").textContent = `${dateLabel(bathSession.start)} ${hhmm(bathSession.start)} 点火・${fmtMin(bathSession.min)}`;
-      $("b-luke").classList.toggle("on", bathLuke);
+      renderFeel();
     }
     return;
   }
@@ -220,6 +227,7 @@ function bathRecLine(r) {
   if (r.extra) parts.push(`＋追い焚き${r.extra}分`);
   const tags = [];
   if (r.luke) tags.push("ぬるい");
+  if (r.hot) tags.push("熱い");
   if (r.temp != null) tags.push(`${r.temp}℃`);
   if (r.fresh) tags.push("水換え");
   return { head: `${dateLabel(r.start)}${r.noTime ? "" : ` ${hhmm(r.start)}`}`, body: parts.join(""), tags };
@@ -235,7 +243,7 @@ function renderBathList() {
     const { head, body, tags } = bathRecLine(r);
     const li = el("li", "bath-rec");
     li.append(el("span", "b-date", head), el("span", "b-val", body));
-    if (tags.length) li.append(el("span", "b-tags" + (r.luke ? " luke" : ""), tags.join("・")));
+    if (tags.length) li.append(el("span", "b-tags" + (r.luke ? " luke" : r.hot ? " hot" : ""), tags.join("・")));
     li.onclick = () => openBathEditor(r);
     ul.append(li);
   }
@@ -256,6 +264,7 @@ function openBathEditor(rec) {
   $("be-temp").value = rec && rec.temp != null ? rec.temp : "";
   $("be-fresh").checked = !!(rec && rec.fresh);
   $("be-luke").checked = !!(rec && rec.luke);
+  $("be-hot").checked = !!(rec && rec.hot);
   $("be-delete").hidden = !rec;
 
   dlg.onclose = async () => {
@@ -269,7 +278,7 @@ function openBathEditor(rec) {
       const r = {
         id: rec ? rec.id : bathNewId(start), start, min,
         extra: numOrNull($("be-extra").value) || 0, temp: numOrNull($("be-temp").value),
-        fresh: $("be-fresh").checked, luke: $("be-luke").checked,
+        fresh: $("be-fresh").checked, luke: $("be-luke").checked, hot: $("be-hot").checked,
       };
       if (!time) r.noTime = true;
       await bathPut([r]);
@@ -285,8 +294,43 @@ function openBathEditor(rec) {
 }
 
 /* ---------- 貼り付けの取り込み ---------- */
-// 「2026/12/02 31.5分」「2026/11/11 25分 温」「2026/11/22 28.5温」「2026/11/8 23分」
-const PASTE_RE = /^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})\s*(\d+(?:\.\d+)?)\s*分?\s*(.*)$/;
+// 日付: 2026/12/02・2026/11/8・2024-04-17・24/11/23・20240313（日付と分数の間の空白はなくてもよい）
+const DATE_RES = [/^(\d{4}|\d{2})[/.-](\d{1,2})[/.-](\d{1,2})/, /^(\d{4})(\d{2})(\d{2})/];
+const NUM = String.raw`(\d+(?:\.\d+)?)`;
+const TEMP_RE = new RegExp(`${NUM}\\s*[°℃]`);              // 10.1°
+const EXTRA_RE = new RegExp(`\\+\\s*${NUM}\\s*分?`);         // +2分（追い焚き）
+const MINSEC_RE = new RegExp(`${NUM}\\s*分\\s*(\\d+)\\s*秒`); // 38分30秒
+const MIN_RE = new RegExp(NUM);
+
+/** 全角の数字・記号を半角に、全角空白を半角に */
+const toHalf = s => s.replace(/[０-９．／＋－]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/　/g, " ");
+
+/** 1行を読む。読めなければ null。印にならない字（水少など）は捨てる */
+function parseLine(raw) {
+  const line = toHalf(raw).trim();
+  let m = null;
+  for (const re of DATE_RES) if ((m = line.match(re))) break;
+  if (!m) return null;
+  const y = m[1].length === 2 ? 2000 + Number(m[1]) : Number(m[1]);
+  const start = new Date(y, Number(m[2]) - 1, Number(m[3])).getTime();
+  let rest = line.slice(m[0].length);
+
+  let temp = null, extra = 0, min;
+  const t = rest.match(TEMP_RE);
+  if (t) { temp = Number(t[1]); rest = rest.replace(t[0], " "); }
+  const e = rest.match(EXTRA_RE);
+  if (e) { extra = Number(e[1]); rest = rest.replace(e[0], " "); }
+  const ms = rest.match(MINSEC_RE);
+  if (ms) min = Number(ms[1]) + Number(ms[2]) / 60;
+  else { const mm = rest.match(MIN_RE); if (!mm) return null; min = Number(mm[1]); }
+  if (!(min > 0)) return null;
+
+  const hot = /熱/.test(rest);
+  return {
+    start, min: Math.round(min * 100) / 100, extra, temp,
+    fresh: /新/.test(rest), luke: !hot && /温|ぬる/.test(rest), hot, noTime: true,
+  };
+}
 
 /** 文字列を読んで { add[], skipped（同じ日付）, bad[]（読めない行） } を返す。保存はしない */
 function parsePaste(text) {
@@ -294,16 +338,13 @@ function parsePaste(text) {
   const add = [], bad = [];
   let skipped = 0;
   for (const raw of text.split(/\r?\n/)) {
-    const line = raw.trim().replace(/[　]/g, " ").replace(/[０-９．／]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
-    if (!line) continue;
-    const m = line.match(PASTE_RE);
-    if (!m) { bad.push(raw.trim()); continue; }
-    const [, y, mo, d, min, rest] = m;
-    const start = new Date(Number(y), Number(mo) - 1, Number(d)).getTime();
-    const key = dayKey(start);
+    if (!raw.trim()) continue;
+    const r = parseLine(raw);
+    if (!r) { bad.push(raw.trim()); continue; }
+    const key = dayKey(r.start);
     if (have.has(key)) { skipped++; continue; }
     have.add(key);
-    add.push({ id: start, start, min: Number(min), extra: 0, temp: null, fresh: null, luke: rest.includes("温"), noTime: true });
+    add.push({ id: r.start, ...r });
   }
   return { add, skipped, bad };
 }
@@ -356,7 +397,12 @@ function bindBath() {
     const note = bathUseSc() ? "\n時計のタイマーは自分で止めてください。" : "";
     if (confirm(`中止しますか？ 記録はされません。${note}`)) bathEndSession();
   };
-  $("b-luke").onclick = () => { bathLuke = !bathLuke; $("b-luke").classList.toggle("on", bathLuke); };
+  for (const b of document.querySelectorAll("#bath-done [data-feel]")) {
+    b.onclick = () => { bathFeel = bathFeel === b.dataset.feel ? "" : b.dataset.feel; renderFeel(); };
+  }
+  // 編集画面のぬるい／熱いはどちらか一方
+  $("be-luke").onchange = () => { if ($("be-luke").checked) $("be-hot").checked = false; };
+  $("be-hot").onchange = () => { if ($("be-hot").checked) $("be-luke").checked = false; };
   $("b-save").onclick = bathSave;
   $("b-discard").onclick = () => { if (confirm("記録せずに捨てますか？")) bathEndSession(); };
   $("b-more").onclick = () => { bathShowAll = true; renderBathList(); };

@@ -234,7 +234,8 @@ textarea { resize: vertical; }
 .bath-rec .b-date { font-size: 14px; color: var(--ink-2); min-width: 7.5em; }
 .bath-rec .b-val { font-variant-numeric: tabular-nums; font-weight: 600; }
 .bath-rec .b-tags { font-size: 13px; color: var(--ink-3); }
-.bath-rec .b-tags.luke { color: var(--warn); }
+.bath-rec .b-tags.luke { color: var(--accent); }
+.bath-rec .b-tags.hot { color: var(--danger); }
 
 dialog {
   width: min(92vw, 480px); border: 0; border-radius: 16px; padding: 16px;
