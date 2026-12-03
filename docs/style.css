@@ -237,6 +237,50 @@ textarea { resize: vertical; }
 .bath-rec .b-tags.luke { color: var(--accent); }
 .bath-rec .b-tags.hot { color: var(--danger); }
 
+/* 焙煎 */
+#page-roast { padding-bottom: calc(env(safe-area-inset-bottom) + 24px); }
+.r-clock { text-align: center; margin: 8px 0 4px; }
+.r-clock .remain { font-size: 64px; }
+.r-haze { display: flex; gap: 10px; margin: 10px 0 6px; }
+.haze-btn {
+  flex: 1; padding: 18px 0; font-size: 20px; font-weight: 600;
+  border: 2px solid var(--accent); border-radius: 14px; background: var(--surface); color: var(--accent);
+}
+.haze-btn.on { background: var(--accent-soft); }
+.r-haze-info { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; min-height: 8px; }
+#r-end { background: var(--danger); }
+.r-table { width: 100%; border-collapse: collapse; margin: 10px 0; font-variant-numeric: tabular-nums; }
+.r-table th { font-size: 12px; font-weight: 400; color: var(--ink-3); text-align: left; padding: 2px 6px; }
+.r-table td { padding: 3px 6px; border-top: 1px solid var(--line); }
+.r-table td.t { color: var(--ink-2); width: 4.5em; }
+.r-table td.rise { color: var(--ink-2); width: 3.5em; }
+.r-table td.prev { color: var(--ink-3); width: 3.5em; }
+.r-table input {
+  width: 100%; font: inherit; font-size: 18px; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px;
+}
+.r-table tr.now td { background: var(--accent-soft); }
+.r-table tr.now input { border-color: var(--accent); }
+.r-sum p { margin: 2px 0; }
+.r-svg { width: 100%; height: auto; display: block; }
+.r-svg .axis { stroke: var(--line); }
+.r-svg .lbl { font-size: 10px; fill: var(--ink-3); }
+.r-svg polyline { fill: none; stroke-width: 2; }
+.r-svg polyline.cur { stroke: var(--accent); }
+.r-svg polyline.prev { stroke: var(--ink-3); stroke-dasharray: 4 3; stroke-width: 1.5; }
+.r-svg circle.cur { fill: var(--accent); }
+.r-svg .vline { stroke-width: 1; stroke-dasharray: 2 2; }
+.r-svg .hz1 { stroke: var(--warn); fill: var(--warn); }
+.r-svg .hz2 { stroke: var(--danger); fill: var(--danger); }
+.r-svg .end { stroke: var(--ink); fill: var(--ink); }
+.r-temp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.r-temp-grid label { font-size: 12px; color: var(--ink-2); }
+.r-temp-grid input, .when input[type=text] {
+  display: block; width: 100%; margin-top: 2px; font: inherit; font-size: 16px; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px;
+}
+.roast-rec .memo { color: var(--ink-2); font-size: 14px; }
+
 dialog {
   width: min(92vw, 480px); border: 0; border-radius: 16px; padding: 16px;
   background: var(--surface); color: var(--ink);

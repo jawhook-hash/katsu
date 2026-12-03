@@ -3,13 +3,14 @@
  * ネットワーク優先＋キャッシュ控え: 電波があれば最新、なければキャッシュで起動する。
  * 部品を変えたら CACHE の番号を上げる。
  */
-const CACHE = "katsu-v4";
+const CACHE = "katsu-v5";
 const ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
   "./bath.js",
+  "./roast.js",
   "./manifest.json",
   "./icon-180.png",
   "./icon-192.png",

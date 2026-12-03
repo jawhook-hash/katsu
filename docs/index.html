@@ -18,6 +18,7 @@
 <nav id="pager" class="pager">
   <button data-page="katsu" class="on">活</button>
   <button data-page="bath">風呂</button>
+  <button data-page="roast">焙煎</button>
 </nav>
 
 <main id="page-katsu" class="page">
@@ -308,7 +309,106 @@
   </form>
 </dialog>
 
+<!-- ===== 焙煎 ===== -->
+<main id="page-roast" class="page" hidden>
+  <div id="roast-banner" class="banner" hidden></div>
+
+  <div id="roast-idle">
+    <div class="card">
+      <h3>豆の量（g）</h3>
+      <div class="when">
+        <label>当初<input id="r-init" type="number" min="0" step="0.1" inputmode="decimal"></label>
+        <label>不良<input id="r-defect" type="number" min="0" step="0.1" inputmode="decimal"></label>
+      </div>
+    </div>
+    <button id="r-start" class="big-btn">焙煎スタート</button>
+    <button id="r-test-sound" class="text-btn">時報の音を試す</button>
+    <p class="hint">2.5分ごと（17.5分まで）に「ピッ・ピッ・ピッ・ポーン」で知らせます。焙煎中は画面をつけたままにします。</p>
+  </div>
+
+  <div id="roast-running" hidden>
+    <div class="r-clock">
+      <div id="r-elapsed" class="remain">0:00</div>
+      <div id="r-next" class="sub"></div>
+    </div>
+    <div id="r-audio-warn" class="banner" hidden>時報が止まっています。画面のどこかをタップすると再開します。</div>
+    <div class="r-haze">
+      <button id="r-hz1" class="haze-btn" data-hz="hz1">1ハゼ</button>
+      <button id="r-hz2" class="haze-btn" data-hz="hz2">2ハゼ</button>
+    </div>
+    <div id="r-haze-info" class="r-haze-info"></div>
+    <table id="r-table-run" class="r-table"></table>
+    <button id="r-end" class="big-btn">煎り止め</button>
+    <button id="r-abort" class="text-btn">中止する</button>
+  </div>
+
+  <div id="roast-done" hidden>
+    <h2>焙煎おわり</h2>
+    <div id="r-done-sum" class="r-sum"></div>
+    <div id="r-chart" class="card"></div>
+    <table id="r-table-done" class="r-table"></table>
+    <div class="card">
+      <h3>豆の量（g）</h3>
+      <div class="when">
+        <label>当初<input id="r-d-init" type="number" min="0" step="0.1" inputmode="decimal"></label>
+        <label>不良<input id="r-d-defect" type="number" min="0" step="0.1" inputmode="decimal"></label>
+        <label>仕上<input id="r-d-final" type="number" min="0" step="0.1" inputmode="decimal"></label>
+      </div>
+      <p id="r-yield" class="sub"></p>
+    </div>
+    <label class="field-label" for="r-memo">メモ</label>
+    <textarea id="r-memo" rows="3"></textarea>
+    <button id="r-save" class="big-btn">記録する</button>
+    <button id="r-discard" class="text-btn">記録しないで捨てる</button>
+  </div>
+
+  <div class="card">
+    <h3>記録</h3>
+    <div id="r-list"></div>
+    <button id="r-more" class="text-btn" hidden>もっと見る</button>
+  </div>
+  <div class="card">
+    <h3>記録の控え</h3>
+    <p class="hint">「活」「風呂」の控えとは別です。ときどき書き出して「ファイル」に保存してください。</p>
+    <div class="row">
+      <button id="r-export" class="small-btn">書き出す</button>
+      <label class="small-btn file-btn">読み込む<input id="r-import" type="file" accept=".json,application/json" hidden></label>
+    </div>
+  </div>
+</main>
+
+<!-- 焙煎の記録の編集 -->
+<dialog id="dlg-roast">
+  <form method="dialog">
+    <h3>焙煎の記録を編集</h3>
+    <div class="when">
+      <label>日付<input id="re-date" type="date" required></label>
+      <label>開始<input id="re-time" type="time" required></label>
+    </div>
+    <div class="when">
+      <label>当初（g）<input id="re-init" type="number" min="0" step="0.1" inputmode="decimal"></label>
+      <label>不良（g）<input id="re-defect" type="number" min="0" step="0.1" inputmode="decimal"></label>
+      <label>仕上（g）<input id="re-final" type="number" min="0" step="0.1" inputmode="decimal"></label>
+    </div>
+    <label class="field-label">温度（℃）</label>
+    <div id="re-temps" class="r-temp-grid"></div>
+    <div class="when">
+      <label>1ハゼ（分:秒）<input id="re-hz1" type="text" inputmode="numeric" placeholder="9:30"></label>
+      <label>2ハゼ<input id="re-hz2" type="text" inputmode="numeric"></label>
+      <label>煎り止め<input id="re-end" type="text" inputmode="numeric"></label>
+    </div>
+    <label class="field-label" for="re-memo">メモ</label>
+    <textarea id="re-memo" rows="3"></textarea>
+    <div class="row end">
+      <button id="re-delete" value="delete" class="text-btn danger" formnovalidate>削除</button>
+      <button value="cancel" class="small-btn ghost" formnovalidate>やめる</button>
+      <button value="save" class="small-btn">保存</button>
+    </div>
+  </form>
+</dialog>
+
 <script src="app.js"></script>
 <script src="bath.js"></script>
+<script src="roast.js"></script>
 </body>
 </html>

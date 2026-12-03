@@ -9,7 +9,7 @@
  */
 "use strict";
 
-const VERSION = "3";
+const VERSION = "4";
 const TEST_SEC = Number(new URLSearchParams(location.search).get("test")) || 0;
 const DUR = TEST_SEC > 0 ? TEST_SEC : 30 * 60; // 活動の長さ（秒）
 const PREFIX = TEST_SEC > 0 ? "katsu-test" : "katsu";
@@ -581,8 +581,8 @@ function renderView() {
   else renderSettings();
 }
 
-/* ---------- ページ（活 ⇔ 風呂。横スワイプか上の印で切り替え） ---------- */
-const PAGES = ["katsu", "bath"];
+/* ---------- ページ（活 ⇔ 風呂 ⇔ 焙煎。横スワイプか上の印で切り替え） ---------- */
+const PAGES = ["katsu", "bath", "roast"];
 let page = PAGES.includes(lsGet("page", "katsu")) ? lsGet("page", "katsu") : "katsu";
 
 /** dir: 1＝右のページへ（左から入る）、-1＝左のページへ、0＝動きなし */
@@ -595,7 +595,9 @@ function showPage(p, dir = 0) {
   const cur = $(`page-${p}`);
   cur.classList.remove("slide-l", "slide-r");
   if (dir) { void cur.offsetWidth; cur.classList.add(dir > 0 ? "slide-l" : "slide-r"); }
-  if (p === "katsu") renderView(); else renderBath();
+  if (p === "katsu") renderView();
+  else if (p === "bath") renderBath();
+  else renderRoast();
 }
 
 function bindSwipe() {
@@ -658,7 +660,7 @@ async function main() {
   bindSwipe();
   db = await openDb();
   await loadRecords();
-  showPage(page); // 風呂のページの部品（bath.js）はこの時点で読み込み済み
+  showPage(page); // 風呂・焙煎のページの部品（bath.js・roast.js）はこの時点で読み込み済み
   if (navigator.storage && navigator.storage.persist) {
     try { persisted = (await navigator.storage.persist()) ? "はい" : "いいえ"; } catch { persisted = "失敗"; }
   }
