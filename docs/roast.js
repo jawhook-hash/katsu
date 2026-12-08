@@ -72,7 +72,9 @@ const rRunning = () => rSession && rSession.end == null;
 
 /* ---------- 音（Web Audio） ---------- */
 let actx = null;
-let rScheduled = [];
+// 予約した音はすべてこの通り道を通す。取り消しは通り道ごと外す
+// （iPhone の Safari では、stop を2回呼ぶ取り消しが効かず、中止しても時報が鳴り続けた）
+let rBus = null;
 
 function ensureAudio() {
   if (!actx) {
@@ -92,10 +94,13 @@ function tone(at, freq, dur) {
   g.gain.linearRampToValueAtTime(0.6, at + 0.01);
   g.gain.setValueAtTime(0.6, at + dur - 0.05);
   g.gain.linearRampToValueAtTime(0, at + dur);
-  o.connect(g).connect(actx.destination);
+  if (!rBus) {
+    rBus = actx.createGain();
+    rBus.connect(actx.destination);
+  }
+  o.connect(g).connect(rBus);
   o.start(at);
   o.stop(at + dur);
-  rScheduled.push(o);
 }
 
 /** 「ピッ・ピッ・ピッ・ポーン」。ポーンが lead 秒後に来るように鳴らす（その時刻を過ぎた音は飛ばす） */
@@ -106,8 +111,9 @@ function timeSignal(lead) {
 }
 
 function cancelBeeps() {
-  for (const o of rScheduled) { try { o.stop(); } catch { /* 済み */ } }
-  rScheduled = [];
+  if (!rBus) return;
+  rBus.disconnect();
+  rBus = null;
 }
 
 /** 残りの時報（2.5分〜17.5分）をまとめて予約し直す */
