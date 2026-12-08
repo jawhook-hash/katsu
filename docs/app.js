@@ -660,11 +660,13 @@ async function main() {
   bindSwipe();
   db = await openDb();
   await loadRecords();
-  showPage(page); // 風呂・焙煎のページの部品（bath.js・roast.js）はこの時点で読み込み済み
+  showPage(page);
   if (navigator.storage && navigator.storage.persist) {
     try { persisted = (await navigator.storage.persist()) ? "はい" : "いいえ"; } catch { persisted = "失敗"; }
   }
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 
-main();
+// bath.js・roast.js の読み込みを待ってから始める（ここで呼ぶと、DB を開くのを待つ間に
+// 新しい版の roast.js がまだ届かず、renderRoast がないと止まることがあった）
+document.addEventListener("DOMContentLoaded", main);
