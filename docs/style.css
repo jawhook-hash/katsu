@@ -206,7 +206,7 @@ textarea { resize: vertical; }
 /* ページの切り替え（上の印。横スワイプでも切り替わる） */
 .pager {
   display: flex; justify-content: center; gap: 6px;
-  padding: calc(env(safe-area-inset-top) + 8px) 0 0;
+  padding: calc(env(safe-area-inset-top) + 28px) 0 0;
 }
 .pager button {
   border: 1px solid var(--line); background: var(--surface); color: var(--ink-3);
@@ -240,7 +240,9 @@ textarea { resize: vertical; }
 /* 焙煎 */
 #page-roast { padding-bottom: calc(env(safe-area-inset-bottom) + 24px); }
 .r-clock { text-align: center; margin: 8px 0 4px; }
-.r-clock .remain { font-size: 64px; }
+.r-clock .remain { font-size: 84px; line-height: 1.1; }
+.r-left { font-size: 40px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+.r-next-label { font-size: 18px; color: var(--ink-2); }
 .r-haze { display: flex; gap: 10px; margin: 10px 0 6px; }
 .haze-btn {
   flex: 1; padding: 18px 0; font-size: 20px; font-weight: 600;
@@ -256,8 +258,8 @@ textarea { resize: vertical; }
 .r-table td.rise { color: var(--ink-2); width: 3.5em; }
 .r-table td.prev { color: var(--ink-3); width: 3.5em; }
 .r-table input {
-  width: 100%; font: inherit; font-size: 18px; color: var(--ink);
-  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px;
+  width: 100%; max-width: 5em; font: inherit; font-size: 16px; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px;
 }
 .r-table tr.now td { background: var(--accent-soft); }
 .r-table tr.now input { border-color: var(--accent); }

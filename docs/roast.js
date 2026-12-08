@@ -325,8 +325,10 @@ function renderRunningTick() {
   const e = rElapsed();
   $("r-elapsed").textContent = mmss(e);
   const k = Math.floor(e / R_STEP) + 1;
-  $("r-next").textContent = k < R_MARKS
-    ? `次は ${R_LABELS[k]}（あと ${mmss(Math.ceil(k * R_STEP - e))}）`
+  const hasNext = k < R_MARKS;
+  $("r-left").textContent = hasNext ? `あと ${mmss(Math.ceil(k * R_STEP - e))}` : "";
+  $("r-next").textContent = hasNext
+    ? `次は ${R_LABELS[k]}`
     : `${R_LABELS[R_MARKS - 1]}を過ぎました（時報なし）`;
   markNowRow();
 }
